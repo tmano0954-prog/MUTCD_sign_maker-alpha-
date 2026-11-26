@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Route Maker MUTCD Signs v0.1</title>
+    <style>
+        /* Highway Gothic TTF Web Fonts (place .ttf files inside /fonts/) */
+        @font-face {
+            font-family: 'HighwayGothicB';
+            src: url('fonts/HighwayGothic-B.ttf') format('truetype');
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'HighwayGothicC';
+            src: url('fonts/HighwayGothic-C.ttf') format('truetype');
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'HighwayGothicD';
+            src: url('fonts/HighwayGothic-D.ttf') format('truetype');
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'HighwayGothicE';
+            src: url('fonts/HighwayGothic-E.ttf') format('truetype');
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'HighwayGothicF';
+            src: url('fonts/HighwayGothic-F.ttf') format('truetype');
+            font-display: swap;
+        }
+
+        :root {
+            --sign-font: 'HighwayGothicD', 'Arial Narrow', 'Impact', sans-serif;
+            --sign-letter-spacing: 0.5px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e1e;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            color: #222;
+        }
+
+        /* Left Control Panel */
+        #controls {
+            width: 395px;
+            background-color: #f8f9fa;
+            padding: 14px;
+            box-shadow: 2px 0 12px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+        }
+
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #006837;
+            padding-bottom: 6px;
+        }
+
+        .app-header h2 {
+            margin: 0;
+            font-size: 1.05rem;
+            color: #006837;
+        }
+
+        .version-badge {
+            background: #006837;
+            color: #fff;
+            font-size: 0.75rem;
+            font-weight: bold;
+            padding: 2px 7px;
+            border-radius: 4px;
+        }
+
+        .section-box {
+            background: #ffffff;
+            border: 1px solid #d5d9df;
+            border-radius: 6px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .section-title {
+            font-size: 0.78rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #495057;
+            letter-spacing: 0.4px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 6px;
+        }
+
+        .input-row > div {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.78rem;
+        }
+
+        select, input[type="text"] {
+            padding: 6px 8px;
+            border: 1px solid #bbb;
+            border-radius: 4px;
+            font-size: 0.88rem;
+            width: 100%;
+        }
+
+        /* 40-Button Grid Styling */
+        .btn-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+        }
+
+        .btn-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+        }
+
+        button.fn-btn {
+            background-color: #e9ecef;
+            color: #111;
+            border: 1px solid #adb5bd;
+            border-radius: 4px;
+            padding: 6px 4px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: background 0.1s, transform 0.05s;
+        }
+
+        button.fn-btn:hover {
+            background-color: #dde2e6;
+        }
+
+        button.fn-btn:active {
+            transform: scale(0.97);
+        }
+
+        button.fn-btn.active {
+            background-color: #006837;
+            color: #fff;
+            border-color: #004d29;
+        }
+
+        button.fn-btn.download-highlight {
+            background-color: #0078d7;
+            color: #fff;
+            border-color: #005a9e;
+            grid-column: span 2;
+        }
+
+        button.fn-btn.download-highlight:hover {
+            background-color: #005a9e;
+        }
+
+        .status-strip {
+            font-size: 0.75rem;
+            color: #333;
+            background: #eef4f0;
+            border-left: 3px solid #006837;
+            padding: 4px 8px;
+        }
+
+        /* Right Live Canvas Area */
+        #canvas-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            background-color: #2b2b2b;
+            background-image:
+                linear-gradient(45deg, #353535 25%, transparent 25%),
+                linear-gradient(-45deg, #353535 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #353535 75%),
+                linear-gradient(-45deg, transparent 75%, #353535 75%);
+            background-size: 24px 24px;
+            background-position: 0 0, 0 12px, 12px -12px, -12px 0px;
+            overflow: auto;
+        }
+
+        #sign-wrapper {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        /* Top Exit Tab */
+        #exit-tab {
+            background-color: #006837;
+            color: #ffffff;
+            border: 4px solid #ffffff;
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            padding: 4px 16px;
+            font-family: var(--sign-font);
+            font-size: 26px;
+            font-weight: bold;
+            text-transform: uppercase;
+            display: none;
+            margin-right: 18px;
+        }
+
+        /* Main Auto-Resizing Sign Board */
+        #sign-board {
+            background-color: #006837;
+            color: #ffffff;
+            border: 5px solid #ffffff;
+            border-radius: 14px;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            min-width: 120px;
+            min-height: 70px;
+        }
+
+        #sign-inner {
+            padding: 18px 26px;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        #sign-inner.horizontal-layout {
+            flex-direction: row;
+            gap: 22px;
+        }
+
+        /* Shields Container */
+        #shields-cluster {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 14px;
+        }
+
+        .shield-unit {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .hash-badge {
+            background-color: #ffffff;
+            color: #000000;
+            border: 2px solid #000000;
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-family: var(--sign-font);
+            font-size: 18px;
+            font-weight: bold;
+            text-transform: uppercase;
+            display: none;
+        }
+
+        .shield-box {
+            position: relative;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 96px;
+            height: 96px;
+            background-color: #ffffff;
+            color: #000000;
+            border: 3px solid #000000;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .shield-box.wide-shield {
+            width: 144px;
+            border-radius: 16px;
+        }
+
+        .shield-box.has-template-slice {
+            background-color: transparent;
+            border: none;
+            border-radius: 0;
+        }
+
+        canvas.shield-slice-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            display: none;
+        }
+
+        .shield-box.has-template-slice canvas.shield-slice-canvas {
+            display: block;
+        }
+
+        .shield-state-label {
+            position: relative;
+            z-index: 2;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            opacity: 0.75;
+            margin-bottom: 44px;
+        }
+
+        .shield-box.has-template-slice .shield-state-label {
+            display: none;
+        }
+
+        .shield-num {
+            position: absolute;
+            z-index: 3;
+            font-family: var(--sign-font);
+            font-size: 42px;
+            font-weight: bold;
+            line-height: 1;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        /* Text Block */
+        #text-cluster {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sign-line {
+            font-family: var(--sign-font);
+            letter-spacing: var(--sign-letter-spacing);
+            font-size: 52px;
+            font-weight: bold;
+            text-transform: uppercase;
+            line-height: 1.05;
+            white-space: pre;
+        }
+
+        /* Arrow Display */
+        #arrow-display {
+            font-size: 54px;
+            font-weight: 900;
+            line-height: 1;
+            display: none;
+        }
+
+        /* Bottom Banner (EXIT ONLY / LEFT EXIT / TOLL) */
+        #bottom-banner {
+            width: 100%;
+            background-color: #ffcc00;
+            color: #000000;
+            border-top: 4px solid #ffffff;
+            text-align: center;
+            padding: 6px 16px;
+            font-family: var(--sign-font);
+            font-size: 32px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="controls">
+        <div class="app-header">
+            <h2>Route Maker MUTCD Signs</h2>
+            <span class="version-badge">v0.1</span>
+        </div>
+
+        <!-- Text & Shield Inputs -->
+        <div class="section-box">
+            <div class="section-title">Shield & Destination Inputs</div>
+            <div class="input-row">
+                <div>
+                    <label for="state-select">State / Shield</label>
+                    <select id="state-select">
+                        <option value="AL">Alabama</option>
+                        <option value="AK">Alaska</option>
+                        <option value="AZ">Arizona</option>
+                        <option value="AR">Arkansas</option>
+                        <option value="CA">California</option>
+                        <option value="CO">Colorado</option>
+                        <option value="CT">Connecticut</option>
+                        <option value="DE">Delaware</option>
+                        <option value="FL">Florida</option>
+                        <option value="GA">Georgia</option>
+                        <option value="HI">Hawaii</option>
+                        <option value="ID">Idaho</option>
+                        <option value="IL">Illinois</option>
+                        <option value="IN">Indiana</option>
+                        <option value="IA">Iowa</option>
+                        <option value="KS">Kansas</option>
+                        <option value="KY">Kentucky</option>
+                        <option value="LA">Louisiana</option>
+                        <option value="ME">Maine</option>
+                        <option value="MD">Maryland</option>
+                        <option value="MA">Massachusetts</option>
+                        <option value="MI">Michigan</option>
+                        <option value="MN">Minnesota</option>
+                        <option value="MS">Mississippi</option>
+                        <option value="MO">Missouri</option>
+                        <option value="MT">Montana</option>
+                        <option value="NE">Nebraska</option>
+                        <option value="NV">Nevada</option>
+                        <option value="NH">New Hampshire</option>
+                        <option value="NJ">New Jersey</option>
+                        <option value="NM">New Mexico</option>
+                        <option value="NY">New York</option>
+                        <option value="NC">North Carolina</option>
+                        <option value="ND">North Dakota</option>
+                        <option value="OH">Ohio</option>
+                        <option value="OK">Oklahoma</option>
+                        <option value="OR">Oregon</option>
+                        <option value="PA">Pennsylvania</option>
+                        <option value="PR">Puerto Rico</option>
+                        <option value="RI">Rhode Island</option>
+                        <option value="SC">South Carolina</option>
+                        <option value="SD">South Dakota</option>
+                        <option value="TN">Tennessee</option>
+                        <option value="TX">Texas</option>
+                        <option value="UT">Utah</option>
+                        <option value="VT" selected>Vermont</option>
+                        <option value="VA">Virginia</option>
+                        <option value="WA">Washington</option>
+                        <option value="DC">Washington, D.C.</option>
+                        <option value="WV">West Virginia</option>
+                        <option value="WI">Wisconsin</option>
+                        <option value="WY">Wyoming</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="hash-input">Hash (# Tag)</label>
+                    <input type="text" id="hash-input" placeholder="HISTORIC / BUS">
+                </div>
+            </div>
+
+            <div class="input-row">
+                <div>
+                    <label for="route-input">Route # (1-2=Def, 3+=Wide)</label>
+                    <input type="text" id="route-input" value="7A">
+                </div>
+                <div>
+                    <label for="exit-input">Exit Tab Text</label>
+                    <input type="text" id="exit-input" value="EXIT 14">
+                </div>
+            </div>
+
+            <div class="input-row">
+                <div>
+                    <label for="dest-1">Line 1</label>
+                    <input type="text" id="dest-1" value="BURLINGTON">
+                </div>
+                <div>
+                    <label for="dest-2">Line 2</label>
+                    <input type="text" id="dest-2" value="RUTLAND">
+                </div>
+            </div>
+
+            <div id="line3-wrapper" style="display:none;">
+                <label for="dest-3">Line 3</label>
+                <input type="text" id="dest-3" placeholder="NEXT RIGHT">
+            </div>
+
+            <div class="status-strip" id="status-bar">Shield Mode: Auto (Default 1–2 digits)</div>
+        </div>
+
+        <!-- GROUP 1: 6 Sign Color Buttons -->
+        <div class="section-box">
+            <div class="section-title">1. Sign Background Color (Buttons 1–6)</div>
+            <div class="btn-grid-3">
+                <button class="fn-btn active" data-fn="bg-green">1. MUTCD Green</button>
+                <button class="fn-btn" data-fn="bg-blue">2. Service Blue</button>
+                <button class="fn-btn" data-fn="bg-brown">3. Rec Brown</button>
+                <button class="fn-btn" data-fn="bg-yellow">4. Warn Yellow</button>
+                <button class="fn-btn" data-fn="bg-white">5. Reg White</button>
+                <button class="fn-btn" data-fn="bg-orange">6. Work Orange</button>
+            </div>
+        </div>
+
+        <!-- GROUP 2: 5 Border & Shape Buttons -->
+        <div class="section-box">
+            <div class="section-title">2. Border & Corner Style (Buttons 7–11)</div>
+            <div class="btn-grid-3">
+                <button class="fn-btn active" data-fn="border-white">7. White Border</button>
+                <button class="fn-btn" data-fn="border-yellow">8. Yellow Border</button>
+                <button class="fn-btn" data-fn="border-black">9. Black Border</button>
+                <button class="fn-btn active" data-fn="corner-round">10. Round Corners</button>
+                <button class="fn-btn" data-fn="corner-square">11. Square Corners</button>
+            </div>
+        </div>
+
+        <!-- GROUP 3: 6 Tab & Banner Buttons -->
+        <div class="section-box">
+            <div class="section-title">3. Exit Tabs & Banners (Buttons 12–17)</div>
+            <div class="btn-grid-3">
+                <button class="fn-btn" data-fn="toggle-exit">12. Exit Tab</button>
+                <button class="fn-btn" data-fn="banner-exitonly">13. EXIT ONLY</button>
+                <button class="fn-btn" data-fn="banner-leftexit">14. LEFT EXIT</button>
+                <button class="fn-btn" data-fn="banner-toll">15. TOLL Banner</button>
+                <button class="fn-btn" data-fn="banner-clear">16. Hide Banner</button>
+                <button class="fn-btn" data-fn="preset-jct">17. JCT Hash</button>
+            </div>
+        </div>
+
+        <!-- GROUP 4: 8 Arrow Buttons -->
+        <div class="section-box">
+            <div class="section-title">4. Directional Arrows (Buttons 18–25)</div>
+            <div class="btn-grid">
+                <button class="fn-btn" data-fn="arrow-left">18. ← Left</button>
+                <button class="fn-btn" data-fn="arrow-up">19. ↑ Up</button>
+                <button class="fn-btn" data-fn="arrow-right">20. → Right</button>
+                <button class="fn-btn" data-fn="arrow-upleft">21. ↖ Up-L</button>
+                <button class="fn-btn" data-fn="arrow-upright">22. ↗ Up-R</button>
+                <button class="fn-btn" data-fn="arrow-downleft">23. ↙ Dn-L</button>
+                <button class="fn-btn" data-fn="arrow-downright">24. ↘ Dn-R</button>
+                <button class="fn-btn" data-fn="arrow-none">25. No Arrow</button>
+            </div>
+        </div>
+
+        <!-- GROUP 5: 7 Shield & Width Controls -->
+        <div class="section-box">
+            <div class="section-title">5. Shield & Width Controls (Buttons 26–32)</div>
+            <div class="btn-grid-3">
+                <button class="fn-btn active" data-fn="shield-toggle">26. Toggle Shield</button>
+                <button class="fn-btn" data-fn="shield-second">27. +2nd Shield</button>
+                <button class="fn-btn active" data-fn="width-auto">28. Auto Width</button>
+                <button class="fn-btn" data-fn="width-default">29. Force Default</button>
+                <button class="fn-btn" data-fn="width-wide">30. Force Wide</button>
+                <button class="fn-btn" data-fn="layout-side">31. Side Layout</button>
+                <button class="fn-btn" data-fn="clear-hash">32. Clear Hash</button>
+            </div>
+        </div>
+
+        <!-- GROUP 6: 8 Font Series, Text & Export Tools -->
+        <div class="section-box">
+            <div class="section-title">6. Highway Gothic TTF & Export (Buttons 33–40)</div>
+            <div class="btn-grid">
+                <button class="fn-btn" data-fn="font-b">33. Ser B</button>
+                <button class="fn-btn" data-fn="font-c">34. Ser C</button>
+                <button class="fn-btn active" data-fn="font-d">35. Ser D</button>
+      
